@@ -8,7 +8,9 @@ import { incidentResponse, type IncidentResponseInput } from '@/ai/flows/inciden
 const ChatSchema = z.object({
   message: z.string().optional(),
   photoDataUri: z.string().optional(),
-  timestamp: z.string(),
+  timestamp: z.string().refine(val => !isNaN(parseInt(val, 10)), {
+    message: 'Timestamp must be a number string.',
+  }),
 });
 
 export type ChatState = {
@@ -30,15 +32,18 @@ export async function chatAction(
 
   if (!validatedFields.success) {
     return {
-      error: 'Invalid message.',
+      error: 'Invalid message. ' + validatedFields.error.flatten().fieldErrors.timestamp?.[0] || '',
+      timestamp: prevState.timestamp
     };
   }
 
   const { message, photoDataUri, timestamp } = validatedFields.data;
+  const numericTimestamp = parseInt(timestamp, 10);
 
   if (!message && !photoDataUri) {
     return {
       error: 'Please enter a message or upload an image.',
+      timestamp: numericTimestamp,
     };
   }
 
@@ -47,14 +52,14 @@ export async function chatAction(
     return {
       response: verdict,
       isImage: !!photoDataUri,
-      timestamp: parseInt(timestamp),
+      timestamp: numericTimestamp,
     };
   } catch (e) {
     console.error(e);
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
     return {
       error: `An unexpected error occurred during analysis: ${errorMessage}`,
-      timestamp: parseInt(timestamp),
+      timestamp: numericTimestamp,
     };
   }
 }
