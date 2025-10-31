@@ -22,49 +22,17 @@ const VerdictInputSchema = z.object({
 export type VerdictInput = z.infer<typeof VerdictInputSchema>;
 
 const VerdictOutputSchema = z.object({
-  riskLevel: z
-    .enum(['Low', 'Medium', 'High'])
-    .describe(
-      'A risk meter classification. "Low" for safe content, "Medium" for suspicious content, and "High" for content that is very likely malicious.'
-    ),
+  isSafe: z
+    .boolean()
+    .describe('Whether the content is safe (true) or not (false).'),
   verdictType: z
     .enum(['safe', 'phishing', 'scam', 'fraud', 'suspicious', 'malware'])
     .describe(
       'The specific type of verdict. "suspicious" is used for content that is not clearly malicious but warrants caution.'
     ),
-  confidence: z
-    .number()
-    .min(0)
-    .max(1)
-    .describe(
-      'The confidence level of the verdict, from 0.0 (not confident) to 1.0 (very confident).'
-    ),
   reasoning: z
     .string()
     .describe('A detailed summary explanation of the reasoning behind the verdict.'),
-  threats: z
-    .array(
-      z.object({
-        category: z
-          .enum([
-            'Link Mismatch',
-            'Sense of Urgency',
-            'Spelling/Grammar',
-            'Generic Greeting',
-            'Unusual Request',
-            'Suspicious Link',
-            'Malware Indicators',
-            'Other',
-          ])
-          .describe('The specific category of the detected threat.'),
-        description: z
-          .string()
-          .describe('A brief explanation of the specific threat found.'),
-      })
-    )
-    .describe(
-      'A breakdown of specific red flags or threats identified in the content.'
-    ),
 });
 export type VerdictOutput = z.infer<typeof VerdictOutputSchema>;
 
@@ -79,13 +47,6 @@ const verdictPrompt = ai.definePrompt({
   prompt: `You are a Cyber Aware Assistant specializing in cybersecurity, with an expertise in detecting phishing, scams, and fraudulent content.
 
 You will analyze the provided content (which could be text or an image of text/QR code) and determine if it is safe or if it matches a known threat pattern. Your response must be structured according to the output schema.
-
-Assign a 'riskLevel' based on the severity and number of red flags.
-- 'High': Almost certainly a malicious scam, phishing attempt, or malware. Use for content with critical red flags like mismatched links pointing to suspicious domains, direct requests for credentials, or clear impersonation.
-- 'Medium': Has several suspicious indicators but isn't definitively malicious. This is for content that uses urgency, has grammatical errors, or makes unusual but not overtly dangerous requests.
-- 'Low': Appears safe and has no significant red flags.
-
-For the 'threats' array, identify and list each specific red flag you find. For each threat, provide the category and a short description.
 
 Parameters to consider for your analysis:
 - Link Mismatch: A link's display text is different from its actual URL.

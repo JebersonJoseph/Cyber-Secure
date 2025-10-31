@@ -9,16 +9,12 @@ import { incidentResponse, type IncidentResponseInput } from '@/ai/flows/inciden
 const ChatSchema = z.object({
   message: z.string().optional(),
   photoDataUri: z.string().optional(),
-  timestamp: z.string().refine(val => !isNaN(parseInt(val, 10)), {
-    message: 'Timestamp must be a number string.',
-  }),
 });
 
 export type ChatState = {
   response?: VerdictOutput;
   error?: string;
   isImage?: boolean;
-  timestamp?: number;
 };
 
 export async function chatAction(
@@ -28,23 +24,19 @@ export async function chatAction(
   const validatedFields = ChatSchema.safeParse({
     message: formData.get('message') as string | undefined,
     photoDataUri: formData.get('photoDataUri') as string | undefined,
-    timestamp: formData.get('timestamp') as string,
   });
 
   if (!validatedFields.success) {
     return {
-      error: 'Invalid message. ' + validatedFields.error.flatten().fieldErrors.timestamp?.[0] || '',
-      timestamp: prevState?.timestamp
+      error: 'Invalid message. ' + validatedFields.error.flatten().fieldErrors,
     };
   }
 
-  const { message, photoDataUri, timestamp } = validatedFields.data;
-  const numericTimestamp = parseInt(timestamp, 10);
+  const { message, photoDataUri } = validatedFields.data;
 
   if (!message && !photoDataUri) {
     return {
       error: 'Please enter a message or upload an image.',
-      timestamp: numericTimestamp,
     };
   }
 
@@ -53,14 +45,12 @@ export async function chatAction(
     return {
       response: verdict,
       isImage: !!photoDataUri,
-      timestamp: numericTimestamp,
     };
   } catch (e) {
     console.error(e);
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
     return {
       error: `An unexpected error occurred during analysis: ${errorMessage}`,
-      timestamp: numericTimestamp,
     };
   }
 }
