@@ -10,7 +10,7 @@ export default function Home() {
       <main className="flex-grow container mx-auto px-4 py-8">
         <div className="text-center mb-12">
           <h2 className="text-4xl font-bold tracking-tight">Your Cyber Aware Assistant</h2>
-          <p className="mt-4 text-lg text-muted-foreground">Have me analyze text for phishing, scams, or other threats.</p>
+          <p className="mt-4 text-lg text-muted-foreground">To identify phishing, scam, or fraud, input your messages/images for analysis.</p>
         </div>
         
         <Chatbot />
