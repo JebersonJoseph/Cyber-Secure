@@ -22,7 +22,7 @@ const GenerateThreatImageOutputSchema = z.object({
   imageUrl: z
     .string()
     .describe(
-      "The URL of the generated threat image, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+      "The URL of the generated threat image, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'"
     ),
 });
 export type GenerateThreatImageOutput = z.infer<typeof GenerateThreatImageOutputSchema>;
@@ -47,16 +47,15 @@ const generateThreatImageFlow = ai.defineFlow(
     outputSchema: GenerateThreatImageOutputSchema,
   },
   async input => {
-    const {
-      media: {url: imageUrl},
-    } = await ai.generate({
-      model: 'googleai/gemini-2.5-flash-image-preview',
+    const {media} = await ai.generate({
+      model: 'googleai/imagen-4.0-fast-generate-001',
       prompt: getPrompt(input.verdict),
-      config: {
-        responseModalities: ['IMAGE'],
-      },
     });
 
-    return {imageUrl: imageUrl!};
+    if (!media || !media.url) {
+      throw new Error('Image generation failed to return a valid image.');
+    }
+
+    return {imageUrl: media.url};
   }
 );
