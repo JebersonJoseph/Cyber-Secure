@@ -50,8 +50,11 @@ const generateThreatImageFlow = ai.defineFlow(
     const {
       media: {url: imageUrl},
     } = await ai.generate({
-      model: 'googleai/imagen-4.0-fast-generate-001',
+      model: 'googleai/gemini-2.5-flash-image-preview',
       prompt: getPrompt(input.verdict),
+      config: {
+        responseModalities: ['IMAGE'],
+      },
     });
 
     return {imageUrl: imageUrl!};
