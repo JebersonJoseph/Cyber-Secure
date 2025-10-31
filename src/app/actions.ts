@@ -8,7 +8,7 @@ import { incidentResponse, type IncidentResponseInput } from '@/ai/flows/inciden
 
 const ChatSchema = z.object({
   message: z.string().optional(),
-  photoDataUri: z.string().optional(),
+  photoDataUri: z.string().optional().nullable(),
 });
 
 export type ChatState = {
@@ -23,7 +23,7 @@ export async function chatAction(
 ): Promise<ChatState> {
   const validatedFields = ChatSchema.safeParse({
     message: formData.get('message') as string | undefined,
-    photoDataUri: formData.get('photoDataUri') as string | undefined,
+    photoDataUri: formData.get('photoDataUri') as string | null,
   });
 
   if (!validatedFields.success) {
@@ -41,7 +41,7 @@ export async function chatAction(
   }
 
   try {
-    const verdict = await generateVerdict({ content: message, photoDataUri });
+    const verdict = await generateVerdict({ content: message, photoDataUri: photoDataUri ?? undefined });
     return {
       response: verdict,
       isImage: !!photoDataUri,
