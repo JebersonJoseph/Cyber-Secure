@@ -136,7 +136,7 @@ export function Chatbot() {
   };
 
   return (
-    <Card className="w-full mx-auto shadow-lg">
+    <Card className="w-full shadow-lg">
       <CardHeader className='p-4 border-b'>
           <h3 className="text-lg font-semibold">Cyber Aware Assistant</h3>
       </CardHeader>
