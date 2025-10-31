@@ -33,13 +33,6 @@ export async function generateThreatImage(
   return generateThreatImageFlow(input);
 }
 
-function getPrompt(verdict: 'Danger' | 'Secure') {
-  if (verdict === 'Danger') {
-    return 'An image that evokes a sense of high risk and urgency, incorporating elements like warning signs, malicious symbols, or compromised systems.';
-  }
-  return 'An image that conveys safety and protection, using elements like shields, locks, or secure networks.';
-}
-
 const generateThreatImageFlow = ai.defineFlow(
   {
     name: 'generateThreatImageFlow',
@@ -47,15 +40,21 @@ const generateThreatImageFlow = ai.defineFlow(
     outputSchema: GenerateThreatImageOutputSchema,
   },
   async input => {
-    const {media} = await ai.generate({
-      model: 'googleai/imagen-4.0-fast-generate-001',
-      prompt: getPrompt(input.verdict),
-    });
+    let imageUrl: string;
 
-    if (!media || !media.url) {
-      throw new Error('Image generation failed to return a valid image.');
+    if (input.verdict === 'Danger') {
+      imageUrl = 'https://picsum.photos/seed/danger/256/256';
+    } else {
+      imageUrl = 'https://picsum.photos/seed/secure/256/256';
     }
 
-    return {imageUrl: media.url};
+    // Since we are not generating a data URI anymore, we need to fetch the image and convert it.
+    const response = await fetch(imageUrl);
+    const buffer = await response.arrayBuffer();
+    const base64 = Buffer.from(buffer).toString('base64');
+    const mime = response.headers.get('content-type') || 'image/jpeg';
+    const dataUri = `data:${mime};base64,${base64}`;
+
+    return {imageUrl: dataUri};
   }
 );
