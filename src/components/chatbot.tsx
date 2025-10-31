@@ -7,10 +7,28 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { Bot, Loader2, Send, User, ShieldCheck, ShieldAlert, Paperclip, X } from 'lucide-react';
+import {
+  Bot,
+  Loader2,
+  Send,
+  User,
+  ShieldCheck,
+  ShieldAlert,
+  ShieldQuestion,
+  Paperclip,
+  X,
+  AlertTriangle,
+  FileWarning,
+  Link2,
+  SpellCheck2,
+  Clock,
+  UserCircle,
+  Hash,
+} from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
 
 type Message = {
   id: string;
@@ -18,6 +36,17 @@ type Message = {
   text?: string;
   verdict?: ChatState['response'];
   image?: string;
+};
+
+const THREAT_ICONS: { [key: string]: React.ElementType } = {
+  'Link Mismatch': Link2,
+  'Sense of Urgency': Clock,
+  'Spelling/Grammar': SpellCheck2,
+  'Generic Greeting': UserCircle,
+  'Unusual Request': FileWarning,
+  'Suspicious Link': Link2,
+  'Malware Indicators': AlertTriangle,
+  Other: Hash,
 };
 
 function SubmitButton() {
@@ -30,34 +59,93 @@ function SubmitButton() {
 }
 
 function AssistantMessage({ verdict }: { verdict: NonNullable<ChatState['response']> }) {
-  const isSafe = verdict.isSafe;
+  const riskLevel = verdict.riskLevel || 'Low';
+
+  const riskConfig = {
+    Low: {
+      Icon: ShieldCheck,
+      color: 'text-green-500',
+      bgColor: 'bg-green-500/10',
+      borderColor: 'border-green-500/50',
+      title: 'Low Risk',
+    },
+    Medium: {
+      Icon: ShieldQuestion,
+      color: 'text-yellow-500',
+      bgColor: 'bg-yellow-500/10',
+      borderColor: 'border-yellow-500/50',
+      title: 'Medium Risk',
+    },
+    High: {
+      Icon: ShieldAlert,
+      color: 'text-red-500',
+      bgColor: 'bg-red-500/10',
+      borderColor: 'border-red-500/50',
+      title: 'High Risk',
+    },
+  };
+
+  const currentRisk = riskConfig[riskLevel];
+  const ThreatIcon = currentRisk.Icon;
 
   return (
-    <div className='space-y-3'>
-       <div className="flex items-center gap-2">
-        {isSafe ? (
-          <ShieldCheck className="h-6 w-6 text-green-500" />
-        ) : (
-          <ShieldAlert className="h-6 w-6 text-red-500" />
-        )}
-        <h4 className="text-lg font-semibold">
-          {isSafe ? 'This Looks Safe' : 'Potential Threat Detected'}
-        </h4>
-      </div>
-      
-      <div className='flex items-center gap-2'>
-        <Badge variant={isSafe ? 'default' : 'destructive'} className="capitalize">{verdict.verdictType}</Badge>
-        <span className="text-sm text-muted-foreground">
-          Confidence: {Math.round(verdict.confidence * 100)}%
-        </span>
+    <div className={cn('space-y-4 rounded-lg p-4', currentRisk.bgColor)}>
+      <div className="flex items-center gap-3">
+        <ThreatIcon className={cn('h-8 w-8', currentRisk.color)} />
+        <div>
+          <h4 className={cn('text-xl font-bold', currentRisk.color)}>
+            {currentRisk.title}
+          </h4>
+          <div className="flex items-center gap-2 text-sm">
+            <Badge
+              variant={
+                riskLevel === 'High'
+                  ? 'destructive'
+                  : riskLevel === 'Medium'
+                  ? 'secondary'
+                  : 'default'
+              }
+              className="capitalize"
+            >
+              {verdict.verdictType}
+            </Badge>
+            <span className="text-muted-foreground">
+              Confidence: {Math.round(verdict.confidence * 100)}%
+            </span>
+          </div>
+        </div>
       </div>
 
-      <p className="text-sm text-foreground/80 whitespace-pre-wrap">{verdict.reasoning}</p>
+      <div>
+        <h5 className="font-semibold mb-2">Summary</h5>
+        <p className="text-sm text-foreground/80 whitespace-pre-wrap">{verdict.reasoning}</p>
+      </div>
 
+      {verdict.threats && verdict.threats.length > 0 && (
+        <div>
+          <h5 className="font-semibold mb-2">Threat Breakdown</h5>
+          <div className="space-y-2">
+            {verdict.threats.map((threat, index) => {
+              const Icon = THREAT_ICONS[threat.category] || Hash;
+              return (
+                <div
+                  key={index}
+                  className="flex items-start gap-3 text-sm p-2 rounded-md bg-background/50"
+                >
+                  <Icon className="h-4 w-4 mt-0.5 text-muted-foreground flex-shrink-0" />
+                  <div>
+                    <span className="font-semibold">{threat.category}:</span>{' '}
+                    <span className="text-muted-foreground">{threat.description}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-
 
 export function Chatbot() {
   const initialState: ChatState = {};
@@ -70,7 +158,7 @@ export function Chatbot() {
       id: 'start',
       role: 'assistant',
       text: 'I am your Cyber Aware Assistant. To identify phishing, scams, or fraud, please paste the content you want me to analyze below or attach an image.',
-    }
+    },
   ]);
   const [input, setInput] = useState('');
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -87,15 +175,18 @@ export function Chatbot() {
         title: 'Chat Error',
         description: state.error,
       });
+      // Find the last user message and remove it if the AI fails
+      setMessages(prev =>
+        prev.filter(msg => msg.id !== `user-${state.timestamp}`)
+      );
     }
     if (state.response) {
       const assistantMessage: Message = {
-        id: `assistant-${Date.now()}`,
+        id: `assistant-${state.timestamp}`,
         role: 'assistant',
-        text: '', 
         verdict: state.response,
       };
-      setMessages((prev) => [...prev, assistantMessage]);
+      setMessages(prev => [...prev, assistantMessage]);
     }
   }, [state, toast]);
 
@@ -112,17 +203,18 @@ export function Chatbot() {
 
   const handleFormSubmit = (formData: FormData) => {
     const userMessageText = formData.get('message') as string;
-    
     if (!userMessageText.trim() && !imagePreview) return;
 
+    const timestamp = Date.now();
     const userMessage: Message = {
-      id: `user-${Date.now()}`,
+      id: `user-${timestamp}`,
       role: 'user',
       text: userMessageText,
       image: imagePreview || undefined,
     };
-    setMessages((prev) => [...prev, userMessage]);
-    
+    setMessages(prev => [...prev, userMessage]);
+
+    formData.set('timestamp', timestamp.toString());
     if (imagePreview) {
       formData.set('photoDataUri', imagePreview);
     }
@@ -137,11 +229,11 @@ export function Chatbot() {
 
   return (
     <Card className="w-full shadow-lg">
-      <CardHeader className='p-4 border-b'>
-          <h3 className="text-lg font-semibold">Cyber Aware Assistant</h3>
+      <CardHeader className="p-4 border-b">
+        <h3 className="text-lg font-semibold">Cyber Aware Assistant</h3>
       </CardHeader>
       <CardContent className="p-4 h-[500px] overflow-y-auto space-y-4">
-        {messages.map((message) => (
+        {messages.map(message => (
           <div
             key={message.id}
             className={`flex items-start gap-3 ${
@@ -156,16 +248,24 @@ export function Chatbot() {
               </Avatar>
             )}
             <div
-              className={`rounded-lg px-4 py-3 max-w-[85%] ${
+              className={`rounded-lg max-w-[85%] w-full ${
                 message.role === 'user'
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'bg-primary text-primary-foreground px-4 py-3'
                   : 'bg-muted'
               }`}
             >
-              {message.image && (
-                <Image src={message.image} alt="User upload" width={200} height={200} className="rounded-md mb-2" />
+              {message.role === 'user' && message.image && (
+                <Image
+                  src={message.image}
+                  alt="User upload"
+                  width={200}
+                  height={200}
+                  className="rounded-md mb-2"
+                />
               )}
-              {message.text && <p className="whitespace-pre-wrap">{message.text}</p>}
+              {message.text && (
+                <p className="whitespace-pre-wrap">{message.text}</p>
+              )}
               {message.verdict && <AssistantMessage verdict={message.verdict} />}
             </div>
             {message.role === 'user' && (
@@ -177,41 +277,57 @@ export function Chatbot() {
             )}
           </div>
         ))}
-         <div ref={messagesEndRef} />
+        <div ref={messagesEndRef} />
       </CardContent>
       <CardFooter className="p-4 border-t flex flex-col items-start gap-2">
         {imagePreview && (
-            <div className="relative">
-              <Image src={imagePreview} alt="Image preview" width={80} height={80} className="rounded-md" />
-              <Button variant="ghost" size="icon" className="absolute top-0 right-0 h-6 w-6" onClick={() => {
+          <div className="relative">
+            <Image
+              src={imagePreview}
+              alt="Image preview"
+              width={80}
+              height={80}
+              className="rounded-md"
+            />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute top-0 right-0 h-6 w-6"
+              onClick={() => {
                 setImagePreview(null);
                 if (fileInputRef.current) fileInputRef.current.value = '';
-                }}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
+              }}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
         <form
           ref={formRef}
           action={handleFormSubmit}
           className="flex w-full items-center gap-2"
         >
-           <input
+          <input
             type="file"
             ref={fileInputRef}
             className="hidden"
             accept="image/*"
             onChange={handleFileChange}
           />
-          <Button variant="outline" size="icon" type="button" onClick={() => fileInputRef.current?.click()}>
+          <Button
+            variant="outline"
+            size="icon"
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+          >
             <Paperclip />
             <span className="sr-only">Attach image</span>
           </Button>
           <Input
             name="message"
-            placeholder="Paste text to analyze for threats..."
+            placeholder="Paste text or attach an image/QR code to analyze..."
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={e => setInput(e.target.value)}
             autoComplete="off"
             className="flex-1"
           />

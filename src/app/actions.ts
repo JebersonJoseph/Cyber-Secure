@@ -8,12 +8,14 @@ import { incidentResponse, type IncidentResponseInput } from '@/ai/flows/inciden
 const ChatSchema = z.object({
   message: z.string().optional(),
   photoDataUri: z.string().optional(),
+  timestamp: z.string(),
 });
 
 export type ChatState = {
   response?: VerdictOutput;
   error?: string;
   isImage?: boolean;
+  timestamp?: number;
 };
 
 export async function chatAction(
@@ -23,6 +25,7 @@ export async function chatAction(
   const validatedFields = ChatSchema.safeParse({
     message: formData.get('message') as string | undefined,
     photoDataUri: formData.get('photoDataUri') as string | undefined,
+    timestamp: formData.get('timestamp') as string,
   });
 
   if (!validatedFields.success) {
@@ -31,7 +34,7 @@ export async function chatAction(
     };
   }
 
-  const { message, photoDataUri } = validatedFields.data;
+  const { message, photoDataUri, timestamp } = validatedFields.data;
 
   if (!message && !photoDataUri) {
     return {
@@ -44,12 +47,14 @@ export async function chatAction(
     return {
       response: verdict,
       isImage: !!photoDataUri,
+      timestamp: parseInt(timestamp),
     };
   } catch (e) {
     console.error(e);
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
     return {
       error: `An unexpected error occurred during analysis: ${errorMessage}`,
+      timestamp: parseInt(timestamp),
     };
   }
 }

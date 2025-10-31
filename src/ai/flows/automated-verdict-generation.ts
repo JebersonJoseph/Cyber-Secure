@@ -15,19 +15,20 @@ const VerdictInputSchema = z.object({
   photoDataUri: z
     .string()
     .describe(
-      "A photo of a plant, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
-    ).optional(),
+      "A photo, screenshot, or QR code image, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    )
+    .optional(),
 });
 export type VerdictInput = z.infer<typeof VerdictInputSchema>;
 
 const VerdictOutputSchema = z.object({
-  isSafe: z
-    .boolean()
+  riskLevel: z
+    .enum(['Low', 'Medium', 'High'])
     .describe(
-      'A simple boolean verdict. True if the content is safe, false if it contains any threat.'
+      'A risk meter classification. "Low" for safe content, "Medium" for suspicious content, and "High" for content that is very likely malicious.'
     ),
   verdictType: z
-    .enum(['safe', 'phishing', 'scam', 'fraud', 'suspicious'])
+    .enum(['safe', 'phishing', 'scam', 'fraud', 'suspicious', 'malware'])
     .describe(
       'The specific type of verdict. "suspicious" is used for content that is not clearly malicious but warrants caution.'
     ),
@@ -40,7 +41,30 @@ const VerdictOutputSchema = z.object({
     ),
   reasoning: z
     .string()
-    .describe('A detailed explanation of the reasoning behind the verdict.'),
+    .describe('A detailed summary explanation of the reasoning behind the verdict.'),
+  threats: z
+    .array(
+      z.object({
+        category: z
+          .enum([
+            'Link Mismatch',
+            'Sense of Urgency',
+            'Spelling/Grammar',
+            'Generic Greeting',
+            'Unusual Request',
+            'Suspicious Link',
+            'Malware Indicators',
+            'Other',
+          ])
+          .describe('The specific category of the detected threat.'),
+        description: z
+          .string()
+          .describe('A brief explanation of the specific threat found.'),
+      })
+    )
+    .describe(
+      'A breakdown of specific red flags or threats identified in the content.'
+    ),
 });
 export type VerdictOutput = z.infer<typeof VerdictOutputSchema>;
 
@@ -54,19 +78,24 @@ const verdictPrompt = ai.definePrompt({
   output: {schema: VerdictOutputSchema},
   prompt: `You are a Cyber Aware Assistant specializing in cybersecurity, with an expertise in detecting phishing, scams, and fraudulent content.
 
-You will analyze the provided content and determine if it is safe or if it matches a known threat pattern.
-Your response must be structured according to the output schema.
+You will analyze the provided content (which could be text or an image of text/QR code) and determine if it is safe or if it matches a known threat pattern. Your response must be structured according to the output schema.
+
+Assign a 'riskLevel' based on the severity and number of red flags.
+- 'High': Almost certainly a malicious scam, phishing attempt, or malware. Use for content with critical red flags like mismatched links pointing to suspicious domains, direct requests for credentials, or clear impersonation.
+- 'Medium': Has several suspicious indicators but isn't definitively malicious. This is for content that uses urgency, has grammatical errors, or makes unusual but not overtly dangerous requests.
+- 'Low': Appears safe and has no significant red flags.
+
+For the 'threats' array, identify and list each specific red flag you find. For each threat, provide the category and a short description.
 
 Parameters to consider for your analysis:
-- Urgency: Does the message create a false sense of urgency?
-- Sender: Is the sender pretending to be someone they are not (e.g., a bank, a government agency)?
-- Links: Are there suspicious links? (Do not click them, but analyze their appearance).
-- Attachments: Does it ask the user to download or open unexpected attachments?
-- Requests for Information: Does it ask for sensitive personal or financial information?
-- Generic Greetings: Does it use generic greetings like "Dear Customer"?
-- Grammar and Spelling: Are there errors that a professional organization would not make?
-
-Based on these parameters, provide a verdict, a confidence score, the type of threat, and the reasoning for your decision.
+- Link Mismatch: A link's display text is different from its actual URL.
+- Suspicious Link: The link itself looks suspicious (e.g., weird domain, random characters).
+- Sense of Urgency: The message creates a false sense of urgency.
+- Sender Impersonation: The sender is pretending to be someone they are not (e.g., a bank, a government agency).
+- Unusual Request: It asks for sensitive personal information, credentials, gift cards, or money transfers.
+- Generic Greetings: It uses "Dear Customer" instead of a personal name.
+- Grammar and Spelling: There are errors that a professional organization would not make.
+- Malware Indicators: It asks to download unexpected attachments or contains scripts.
 
 {{#if content}}
 Content: {{{content}}}
