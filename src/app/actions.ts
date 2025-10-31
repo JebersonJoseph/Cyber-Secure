@@ -1,3 +1,4 @@
+
 'use server';
 
 import { z } from 'zod';
@@ -21,7 +22,7 @@ export type ChatState = {
 };
 
 export async function chatAction(
-  prevState: ChatState,
+  prevState: ChatState | undefined,
   formData: FormData
 ): Promise<ChatState> {
   const validatedFields = ChatSchema.safeParse({
@@ -33,7 +34,7 @@ export async function chatAction(
   if (!validatedFields.success) {
     return {
       error: 'Invalid message. ' + validatedFields.error.flatten().fieldErrors.timestamp?.[0] || '',
-      timestamp: prevState.timestamp
+      timestamp: prevState?.timestamp
     };
   }
 
@@ -112,3 +113,5 @@ export async function incidentChatAction(
     };
   }
 }
+
+    

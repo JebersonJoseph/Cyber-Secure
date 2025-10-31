@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useActionState, useEffect, useRef, useState, ChangeEvent } from 'react';
@@ -148,8 +149,7 @@ function AssistantMessage({ verdict }: { verdict: NonNullable<ChatState['respons
 }
 
 export function Chatbot() {
-  const initialState: ChatState = { timestamp: Date.now() };
-  const [state, dispatch] = useActionState(chatAction, initialState);
+  const [state, dispatch] = useActionState(chatAction, undefined);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -169,6 +169,8 @@ export function Chatbot() {
   }, [messages]);
 
   useEffect(() => {
+    if (!state) return;
+
     if (state.error) {
       toast({
         variant: 'destructive',
@@ -339,3 +341,5 @@ export function Chatbot() {
     </Card>
   );
 }
+
+    
