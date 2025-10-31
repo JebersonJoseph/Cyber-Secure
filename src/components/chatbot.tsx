@@ -148,7 +148,7 @@ function AssistantMessage({ verdict }: { verdict: NonNullable<ChatState['respons
 }
 
 export function Chatbot() {
-  const initialState: ChatState = {};
+  const initialState: ChatState = { timestamp: Date.now() };
   const [state, dispatch] = useActionState(chatAction, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
@@ -206,6 +206,9 @@ export function Chatbot() {
     if (!userMessageText.trim() && !imagePreview) return;
 
     const timestamp = Date.now();
+    
+    formData.set('timestamp', timestamp.toString());
+    
     const userMessage: Message = {
       id: `user-${timestamp}`,
       role: 'user',
@@ -214,7 +217,6 @@ export function Chatbot() {
     };
     setMessages(prev => [...prev, userMessage]);
 
-    formData.set('timestamp', timestamp.toString());
     if (imagePreview) {
       formData.set('photoDataUri', imagePreview);
     }
