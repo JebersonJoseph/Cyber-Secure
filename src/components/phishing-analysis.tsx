@@ -1,7 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
-import { useEffect, useRef } from "react";
+import { useFormStatus } from "react-dom";
+import { useActionState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { analyzeContentAction, type AnalysisState } from "@/app/actions";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,7 +32,7 @@ function SubmitButton() {
 
 export function PhishingAnalysis() {
   const initialState: AnalysisState = {};
-  const [state, dispatch] = useFormState(analyzeContentAction, initialState);
+  const [state, dispatch] = useActionState(analyzeContentAction, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
