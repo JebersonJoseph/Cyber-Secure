@@ -22,6 +22,9 @@ export function Header() {
             <Button asChild variant="ghost">
                 <Link href="/incident-ai-helper">Incident AI Helper</Link>
             </Button>
+            <Button asChild variant="ghost">
+                <Link href="/latest-news">Latest News</Link>
+            </Button>
         </nav>
         <div className="flex items-center gap-2">
             <ThemeToggle />
