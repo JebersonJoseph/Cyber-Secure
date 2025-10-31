@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
-import { AlertTriangle, CheckCircle, FileJson, Loader2, Printer, Shield } from "lucide-react";
+import { AlertTriangle, CheckCircle, FileJson, Loader2, Printer, Shield, XCircle } from "lucide-react";
 import { Separator } from "./ui/separator";
 
 function SubmitButton() {
@@ -180,8 +180,12 @@ export function PhishingAnalysis() {
                     <Shield /> Visual Verdict
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="flex justify-center items-center p-4">
-                  <Image src={state.result.threatImage} alt="Threat visualization" width={256} height={256} className="rounded-lg shadow-lg aspect-square object-cover" />
+                <CardContent className="flex justify-center items-center p-4 min-h-[288px]">
+                  {state.result.isPhishing ? (
+                    <XCircle className="h-32 w-32 text-destructive" />
+                  ) : (
+                    <CheckCircle className="h-32 w-32 text-green-400" />
+                  )}
                 </CardContent>
               </Card>
               <div className="flex gap-2 w-full">

@@ -2,7 +2,6 @@
 
 import { z } from 'zod';
 import { analyzePhishingScam } from '@/ai/flows/analyze-phishing-scam';
-import { generateThreatImage } from '@/ai/flows/generate-threat-image';
 
 const FormSchema = z.object({
   text: z.string().optional(),
@@ -13,7 +12,6 @@ export type AnalysisState = {
   result?: {
     isPhishing: boolean;
     reasoning: string;
-    threatImage: string;
     submittedText?: string;
     submittedImage?: string;
   };
@@ -71,19 +69,10 @@ export async function analyzeContentAction(
         return { error: 'Analysis failed to produce a result. The AI model may be unavailable.' };
     }
 
-    const verdict = analysisResult.isPhishing ? 'Danger' : 'Secure';
-    
-    const threatImageResult = await generateThreatImage({ verdict });
-
-    if (!threatImageResult || !threatImageResult.imageUrl) {
-        return { error: 'Failed to generate threat image. The AI model may be unavailable.' };
-    }
-
     return {
       result: {
         isPhishing: analysisResult.isPhishing,
         reasoning: analysisResult.reasoning,
-        threatImage: threatImageResult.imageUrl,
         submittedText: text,
         submittedImage: imageUri,
       },
