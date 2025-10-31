@@ -174,10 +174,10 @@ export function Chatbot() {
               </Avatar>
             )}
             <div
-              className={`rounded-lg max-w-[85%] w-full ${
+              className={`rounded-lg max-w-[85%] ${
                 message.role === 'user'
                   ? 'bg-primary text-primary-foreground px-4 py-3'
-                  : 'bg-muted'
+                  : 'bg-muted w-full'
               }`}
             >
               {message.role === 'user' && message.image && (
@@ -263,5 +263,3 @@ export function Chatbot() {
     </Card>
   );
 }
-
-    
