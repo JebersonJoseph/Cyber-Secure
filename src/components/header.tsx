@@ -20,7 +20,7 @@ export function Header() {
                 <Link href="/secure-coding">Secure Coding</Link>
             </Button>
             <Button asChild variant="ghost">
-                <Link href="/incident-checklist">Incident Checklist</Link>
+                <Link href="/incident-ai-helper">Incident AI Helper</Link>
             </Button>
         </nav>
         <div className="flex items-center gap-2">
