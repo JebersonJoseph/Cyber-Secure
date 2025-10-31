@@ -21,7 +21,7 @@ export default function Home() {
 
       </main>
       <footer className="text-center p-4 text-muted-foreground text-sm">
-        © {new Date().getFullYear()} Cyber Secure. All rights reserved.
+        © {new Date().getFullYear()} Cyber Aware. All rights reserved.
       </footer>
     </div>
   );

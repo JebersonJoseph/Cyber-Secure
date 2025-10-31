@@ -11,7 +11,7 @@ export function Header() {
           <Link href="/" className="flex items-center gap-4">
             <ShieldCheck className="h-10 w-10 text-primary" />
             <h1 className="text-3xl font-bold tracking-tight text-foreground font-headline">
-              Cyber Secure
+              Cyber Aware
             </h1>
           </Link>
         </div>
