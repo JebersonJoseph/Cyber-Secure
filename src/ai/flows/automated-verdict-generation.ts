@@ -11,7 +11,12 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const VerdictInputSchema = z.object({
-  content: z.string().describe('The content to analyze for safety.'),
+  content: z.string().describe('The text content to analyze for safety.').optional(),
+  photoDataUri: z
+    .string()
+    .describe(
+      "A photo of a plant, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ).optional(),
 });
 export type VerdictInput = z.infer<typeof VerdictInputSchema>;
 
@@ -63,7 +68,12 @@ Parameters to consider for your analysis:
 
 Based on these parameters, provide a verdict, a confidence score, the type of threat, and the reasoning for your decision.
 
+{{#if content}}
 Content: {{{content}}}
+{{/if}}
+{{#if photoDataUri}}
+Photo: {{media url=photoDataUri}}
+{{/if}}
 `,
 });
 

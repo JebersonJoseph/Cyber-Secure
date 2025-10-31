@@ -1,21 +1,23 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState, ChangeEvent } from 'react';
 import { useFormStatus } from 'react-dom';
 import { chatAction, type ChatState } from '@/app/actions';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { Bot, Loader2, Send, User, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { Bot, Loader2, Send, User, ShieldCheck, ShieldAlert, Paperclip, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
+import Image from 'next/image';
 
 type Message = {
   id: string;
   role: 'user' | 'assistant';
-  text: string;
+  text?: string;
   verdict?: ChatState['response'];
+  image?: string;
 };
 
 function SubmitButton() {
@@ -62,14 +64,16 @@ export function Chatbot() {
   const [state, dispatch] = useActionState(chatAction, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'start',
       role: 'assistant',
-      text: 'I am your Cyber Aware Assistant. To identify phishing, scams, or fraud, please paste the content you want me to analyze below.',
+      text: 'I am your Cyber Aware Assistant. To identify phishing, scams, or fraud, please paste the content you want me to analyze below or attach an image.',
     }
   ]);
   const [input, setInput] = useState('');
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -88,34 +92,55 @@ export function Chatbot() {
       const assistantMessage: Message = {
         id: `assistant-${Date.now()}`,
         role: 'assistant',
-        text: '', // Text is now part of the verdict object
+        text: '', 
         verdict: state.response,
       };
       setMessages((prev) => [...prev, assistantMessage]);
     }
   }, [state, toast]);
 
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleFormSubmit = (formData: FormData) => {
     const userMessageText = formData.get('message') as string;
-    if (!userMessageText.trim()) return;
+    
+    if (!userMessageText.trim() && !imagePreview) return;
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
       role: 'user',
       text: userMessageText,
+      image: imagePreview || undefined,
     };
     setMessages((prev) => [...prev, userMessage]);
     
+    if (imagePreview) {
+      formData.set('photoDataUri', imagePreview);
+    }
+
     dispatch(formData);
     setInput('');
+    setImagePreview(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
   };
 
   return (
-    <Card className="w-full max-w-2xl mx-auto shadow-lg">
+    <Card className="w-full max-w-3xl mx-auto shadow-lg">
       <CardHeader className='p-4 border-b'>
           <h3 className="text-lg font-semibold">Cyber Aware Assistant</h3>
       </CardHeader>
-      <CardContent className="p-4 h-[400px] overflow-y-auto space-y-4">
+      <CardContent className="p-4 h-[500px] overflow-y-auto space-y-4">
         {messages.map((message) => (
           <div
             key={message.id}
@@ -131,13 +156,17 @@ export function Chatbot() {
               </Avatar>
             )}
             <div
-              className={`rounded-lg px-4 py-3 max-w-[85%] whitespace-pre-wrap ${
+              className={`rounded-lg px-4 py-3 max-w-[85%] ${
                 message.role === 'user'
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-muted'
               }`}
             >
-              {message.verdict ? <AssistantMessage verdict={message.verdict} /> : message.text}
+              {message.image && (
+                <Image src={message.image} alt="User upload" width={200} height={200} className="rounded-md mb-2" />
+              )}
+              {message.text && <p className="whitespace-pre-wrap">{message.text}</p>}
+              {message.verdict && <AssistantMessage verdict={message.verdict} />}
             </div>
             {message.role === 'user' && (
               <Avatar className="w-8 h-8">
@@ -150,12 +179,34 @@ export function Chatbot() {
         ))}
          <div ref={messagesEndRef} />
       </CardContent>
-      <CardFooter className="p-4 border-t">
+      <CardFooter className="p-4 border-t flex flex-col items-start gap-2">
+        {imagePreview && (
+            <div className="relative">
+              <Image src={imagePreview} alt="Image preview" width={80} height={80} className="rounded-md" />
+              <Button variant="ghost" size="icon" className="absolute top-0 right-0 h-6 w-6" onClick={() => {
+                setImagePreview(null);
+                if (fileInputRef.current) fileInputRef.current.value = '';
+                }}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         <form
           ref={formRef}
           action={handleFormSubmit}
           className="flex w-full items-center gap-2"
         >
+           <input
+            type="file"
+            ref={fileInputRef}
+            className="hidden"
+            accept="image/*"
+            onChange={handleFileChange}
+          />
+          <Button variant="outline" size="icon" type="button" onClick={() => fileInputRef.current?.click()}>
+            <Paperclip />
+            <span className="sr-only">Attach image</span>
+          </Button>
           <Input
             name="message"
             placeholder="Paste text to analyze for threats..."

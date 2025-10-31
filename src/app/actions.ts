@@ -6,12 +6,14 @@ import { incidentResponse, type IncidentResponseInput } from '@/ai/flows/inciden
 
 
 const ChatSchema = z.object({
-  message: z.string(),
+  message: z.string().optional(),
+  photoDataUri: z.string().optional(),
 });
 
 export type ChatState = {
   response?: VerdictOutput;
   error?: string;
+  isImage?: boolean;
 };
 
 export async function chatAction(
@@ -19,7 +21,8 @@ export async function chatAction(
   formData: FormData
 ): Promise<ChatState> {
   const validatedFields = ChatSchema.safeParse({
-    message: formData.get('message') as string,
+    message: formData.get('message') as string | undefined,
+    photoDataUri: formData.get('photoDataUri') as string | undefined,
   });
 
   if (!validatedFields.success) {
@@ -28,18 +31,19 @@ export async function chatAction(
     };
   }
 
-  const { message } = validatedFields.data;
+  const { message, photoDataUri } = validatedFields.data;
 
-  if (!message) {
+  if (!message && !photoDataUri) {
     return {
-      error: 'Please enter a message.',
+      error: 'Please enter a message or upload an image.',
     };
   }
 
   try {
-    const verdict = await generateVerdict({ content: message });
+    const verdict = await generateVerdict({ content: message, photoDataUri });
     return {
       response: verdict,
+      isImage: !!photoDataUri,
     };
   } catch (e) {
     console.error(e);
