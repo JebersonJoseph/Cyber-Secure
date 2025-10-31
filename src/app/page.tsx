@@ -1,6 +1,6 @@
 import { Header } from '@/components/header';
+import { Chatbot } from '@/components/chatbot';
 import { CyberAwareness } from '@/components/cyber-awareness';
-import { PhishingAnalysis } from '@/components/phishing-analysis';
 import { Separator } from '@/components/ui/separator';
 
 export default function Home() {
@@ -9,11 +9,11 @@ export default function Home() {
       <Header />
       <main className="flex-grow container mx-auto px-4 py-8">
         <div className="text-center mb-12">
-          <h2 className="text-4xl font-bold tracking-tight">Your AI-Powered Cybersecurity Toolkit</h2>
-          <p className="mt-4 text-lg text-muted-foreground">Analyze text and images for potential threats below.</p>
+          <h2 className="text-4xl font-bold tracking-tight">Your AI Cybersecurity Assistant</h2>
+          <p className="mt-4 text-lg text-muted-foreground">Ask me anything about cybersecurity or have me analyze text for threats.</p>
         </div>
         
-        <PhishingAnalysis />
+        <Chatbot />
 
         <Separator className="my-16" />
 
