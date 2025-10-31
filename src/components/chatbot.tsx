@@ -3,17 +3,19 @@
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { chatAction, type ChatState } from '@/app/actions';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { Bot, Loader2, Send, User } from 'lucide-react';
+import { Bot, Loader2, Send, User, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
 
 type Message = {
   id: string;
   role: 'user' | 'assistant';
   text: string;
+  verdict?: ChatState['response'];
 };
 
 function SubmitButton() {
@@ -24,6 +26,36 @@ function SubmitButton() {
     </Button>
   );
 }
+
+function AssistantMessage({ verdict }: { verdict: NonNullable<ChatState['response']> }) {
+  const isSafe = verdict.isSafe;
+
+  return (
+    <div className='space-y-3'>
+       <div className="flex items-center gap-2">
+        {isSafe ? (
+          <ShieldCheck className="h-6 w-6 text-green-500" />
+        ) : (
+          <ShieldAlert className="h-6 w-6 text-red-500" />
+        )}
+        <h4 className="text-lg font-semibold">
+          {isSafe ? 'This Looks Safe' : 'Potential Threat Detected'}
+        </h4>
+      </div>
+      
+      <div className='flex items-center gap-2'>
+        <Badge variant={isSafe ? 'default' : 'destructive'} className="capitalize">{verdict.verdictType}</Badge>
+        <span className="text-sm text-muted-foreground">
+          Confidence: {Math.round(verdict.confidence * 100)}%
+        </span>
+      </div>
+
+      <p className="text-sm text-foreground/80 whitespace-pre-wrap">{verdict.reasoning}</p>
+
+    </div>
+  );
+}
+
 
 export function Chatbot() {
   const initialState: ChatState = {};
@@ -50,7 +82,8 @@ export function Chatbot() {
       const assistantMessage: Message = {
         id: `assistant-${Date.now()}`,
         role: 'assistant',
-        text: `${state.response.isSafe ? '✅ This looks safe.' : '🚨 Be careful! This looks suspicious.'}\n\n${state.response.reasoning}`,
+        text: '', // Text is now part of the verdict object
+        verdict: state.response,
       };
       setMessages((prev) => [...prev, assistantMessage]);
     }
@@ -74,7 +107,7 @@ export function Chatbot() {
   return (
     <Card className="w-full max-w-2xl mx-auto shadow-lg">
       <CardHeader className='p-4 border-b'>
-          <h3 className="text-lg font-semibold">AI Assistant</h3>
+          <h3 className="text-lg font-semibold">Cyber Aware Assistant</h3>
       </CardHeader>
       <CardContent className="p-4 h-[400px] overflow-y-auto space-y-4">
         {messages.map((message) => (
@@ -92,13 +125,13 @@ export function Chatbot() {
               </Avatar>
             )}
             <div
-              className={`rounded-lg px-4 py-2 max-w-[80%] whitespace-pre-wrap ${
+              className={`rounded-lg px-4 py-3 max-w-[85%] whitespace-pre-wrap ${
                 message.role === 'user'
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-muted'
               }`}
             >
-              {message.text}
+              {message.verdict ? <AssistantMessage verdict={message.verdict} /> : message.text}
             </div>
             {message.role === 'user' && (
               <Avatar className="w-8 h-8">
@@ -109,7 +142,7 @@ export function Chatbot() {
             )}
           </div>
         ))}
-        <div ref={messagesEndRef} />
+         <div ref={messagesEndRef} />
       </CardContent>
       <CardFooter className="p-4 border-t">
         <form
@@ -119,7 +152,7 @@ export function Chatbot() {
         >
           <Input
             name="message"
-            placeholder="Ask a question or paste text to analyze..."
+            placeholder="Paste text to analyze for threats..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
             autoComplete="off"

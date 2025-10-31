@@ -9,8 +9,8 @@ export default function Home() {
       <Header />
       <main className="flex-grow container mx-auto px-4 py-8">
         <div className="text-center mb-12">
-          <h2 className="text-4xl font-bold tracking-tight">Your AI Cybersecurity Assistant</h2>
-          <p className="mt-4 text-lg text-muted-foreground">Ask me anything about cybersecurity or have me analyze text for threats.</p>
+          <h2 className="text-4xl font-bold tracking-tight">Your Cyber Aware Assistant</h2>
+          <p className="mt-4 text-lg text-muted-foreground">Have me analyze text for phishing, scams, or other threats.</p>
         </div>
         
         <Chatbot />

@@ -1,17 +1,14 @@
 'use server';
 
 import { z } from 'zod';
-import { generateVerdict } from '@/ai/flows/automated-verdict-generation';
+import { generateVerdict, type VerdictOutput } from '@/ai/flows/automated-verdict-generation';
 
 const ChatSchema = z.object({
   message: z.string(),
 });
 
 export type ChatState = {
-  response?: {
-    isSafe: boolean;
-    reasoning: string;
-  };
+  response?: VerdictOutput;
   error?: string;
 };
 
@@ -40,10 +37,7 @@ export async function chatAction(
   try {
     const verdict = await generateVerdict({ content: message });
     return {
-      response: {
-        isSafe: verdict.isSafe,
-        reasoning: verdict.reasoning,
-      },
+      response: verdict,
     };
   } catch (e) {
     console.error(e);

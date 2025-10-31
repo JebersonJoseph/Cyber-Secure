@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview An AI agent that generates automated verdicts on content safety.
+ * @fileOverview An AI agent that generates automated verdicts on content safety, specializing in phishing, scam, and fraud detection.
  *
  * - generateVerdict - A function that generates a verdict on whether content is safe or dangerous.
  * - VerdictInput - The input type for the generateVerdict function.
@@ -16,8 +16,26 @@ const VerdictInputSchema = z.object({
 export type VerdictInput = z.infer<typeof VerdictInputSchema>;
 
 const VerdictOutputSchema = z.object({
-  isSafe: z.boolean().describe('Whether the content is safe or dangerous.'),
-  reasoning: z.string().describe('The reasoning behind the verdict.'),
+  isSafe: z
+    .boolean()
+    .describe(
+      'A simple boolean verdict. True if the content is safe, false if it contains any threat.'
+    ),
+  verdictType: z
+    .enum(['safe', 'phishing', 'scam', 'fraud', 'suspicious'])
+    .describe(
+      'The specific type of verdict. "suspicious" is used for content that is not clearly malicious but warrants caution.'
+    ),
+  confidence: z
+    .number()
+    .min(0)
+    .max(1)
+    .describe(
+      'The confidence level of the verdict, from 0.0 (not confident) to 1.0 (very confident).'
+    ),
+  reasoning: z
+    .string()
+    .describe('A detailed explanation of the reasoning behind the verdict.'),
 });
 export type VerdictOutput = z.infer<typeof VerdictOutputSchema>;
 
@@ -29,10 +47,21 @@ const verdictPrompt = ai.definePrompt({
   name: 'verdictPrompt',
   input: {schema: VerdictInputSchema},
   output: {schema: VerdictOutputSchema},
-  prompt: `You are an AI agent specializing in cybersecurity.
+  prompt: `You are a Cyber Aware Assistant specializing in cybersecurity, with an expertise in detecting phishing, scams, and fraudulent content.
 
-You will analyze the provided content and determine if it is safe or dangerous.
-Provide a verdict and the reasoning behind your decision.
+You will analyze the provided content and determine if it is safe or if it matches a known threat pattern.
+Your response must be structured according to the output schema.
+
+Parameters to consider for your analysis:
+- Urgency: Does the message create a false sense of urgency?
+- Sender: Is the sender pretending to be someone they are not (e.g., a bank, a government agency)?
+- Links: Are there suspicious links? (Do not click them, but analyze their appearance).
+- Attachments: Does it ask the user to download or open unexpected attachments?
+- Requests for Information: Does it ask for sensitive personal or financial information?
+- Generic Greetings: Does it use generic greetings like "Dear Customer"?
+- Grammar and Spelling: Are there errors that a professional organization would not make?
+
+Based on these parameters, provide a verdict, a confidence score, the type of threat, and the reasoning for your decision.
 
 Content: {{{content}}}
 `,
