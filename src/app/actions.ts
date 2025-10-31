@@ -28,7 +28,7 @@ export async function chatAction(
 
   if (!validatedFields.success) {
     return {
-      error: 'Invalid message. ' + validatedFields.error.flatten().fieldErrors,
+      error: 'Invalid message. ' + JSON.stringify(validatedFields.error.flatten().fieldErrors),
     };
   }
 
