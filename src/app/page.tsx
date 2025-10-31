@@ -1,7 +1,9 @@
 import { Header } from '@/components/header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ShieldCheck, Code, ListChecks, ShieldQuestion, ArrowRight } from "lucide-react";
+import { ShieldCheck, Code, ListChecks, ArrowRight } from "lucide-react";
 import Link from 'next/link';
+import { CyberAwareness } from '@/components/cyber-awareness';
+import { Separator } from '@/components/ui/separator';
 
 const features = [
   {
@@ -22,12 +24,6 @@ const features = [
     href: "/incident-checklist",
     Icon: ListChecks,
   },
-  {
-    title: "Awareness Tips",
-    description: "Learn essential tips and best practices to stay safe online.",
-    href: "/cyber-awareness",
-    Icon: ShieldQuestion,
-  }
 ];
 
 export default function Home() {
@@ -39,7 +35,7 @@ export default function Home() {
           <h2 className="text-4xl font-bold tracking-tight">Your AI-Powered Cybersecurity Toolkit</h2>
           <p className="mt-4 text-lg text-muted-foreground">Select a tool below to get started.</p>
         </div>
-        <div className="grid gap-8 md:grid-cols-2">
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {features.map((feature) => (
             <Link href={feature.href} key={feature.href} className="group">
               <Card className="h-full hover:border-primary transition-colors hover:shadow-lg">
@@ -59,6 +55,11 @@ export default function Home() {
             </Link>
           ))}
         </div>
+
+        <Separator className="my-16" />
+
+        <CyberAwareness />
+
       </main>
       <footer className="text-center p-4 text-muted-foreground text-sm">
         © {new Date().getFullYear()} Cyber Secure. All rights reserved.
